@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Jemi</string>
+    <string name="accessibility_service_desc">Jemi Personal Agent screen reading and hands-free UI control</string>
+</resources>
