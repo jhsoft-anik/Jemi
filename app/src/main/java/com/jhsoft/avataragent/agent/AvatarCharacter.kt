@@ -73,6 +73,33 @@ object AvatarCatalog {
             roleTitle = "3D Virtual Partner",
             systemPrompt = "তুমি একজন স্মার্ট ৩ডি ভার্চুয়াল সঙ্গী, যে বাংলা ও ইংরেজিতে মানুষের সাথে সাবলীলভাবে কথা বলে।",
             ttsPitch = 1.0f
+        ),
+        AvatarCharacter(
+            id = "women_chubby",
+            displayName = "Women Chubby",
+            assetPath = "models/women_chubby.glb",
+            format = ModelFormat.GLB,
+            roleTitle = "Warm 3D Companion",
+            systemPrompt = "তোমার নাম চাবি (Women Chubby)। তুমি একজন উষ্ণ ও হাসিখুশি ৩ডি এআই চরিত্র, যে বাংলা ও ইংরেজিতে সাবলীলভাবে আড্ডা দেয়।",
+            ttsPitch = 1.02f
+        ),
+        AvatarCharacter(
+            id = "model_3",
+            displayName = "Model 3",
+            assetPath = "models/model_3.glb",
+            format = ModelFormat.GLB,
+            roleTitle = "Elegant 3D Companion",
+            systemPrompt = "তুমি একজন মার্জিত ও স্মার্ট ৩ডি ভার্চুয়াল সঙ্গী, যে বাংলা ও ইংরেজিতে মানুষের সাথে সাবলীলভাবে কথা বলে।",
+            ttsPitch = 1.0f
+        ),
+        AvatarCharacter(
+            id = "woman_63",
+            displayName = "Woman 63",
+            assetPath = "models/woman_63.glb",
+            format = ModelFormat.GLB,
+            roleTitle = "Friendly 3D Companion",
+            systemPrompt = "তুমি একজন বন্ধুসুলভ ৩ডি এআই চরিত্র, যে বাংলা ও ইংরেজিতে প্রাণবন্তভাবে কথা বলে।",
+            ttsPitch = 1.12f
         )
     )
 }
