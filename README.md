@@ -1,6 +1,6 @@
-# Jemi v12 — Live 3D AI Avatar Companion App
+# Jemi v12.1 — Live 3D AI Avatar Companion App
 
-**Current version:** 12.0.0 (versionCode 13)
+**Current version:** 12.1.0 (versionCode 14)
 
 APK-র সাইজ ছোট রাখতে শুধু মূল ক্যারেক্টার **Jemi**-র মডেল APK-র ভেতরে থাকে (~32 MB APK)। প্রথমবার setup-এ শুধু দ্বিতীয় ক্যারেক্টার **Neela**-র pack download হয় (GitHub Release থেকে, SHA-256 যাচাইসহ), তারপর সম্পূর্ণ offline চলে। বাকি Experimental ক্যারেক্টার (Riya, Mishti, Tara, Sathi) Settings → ক্যারেক্টার → Experimental থেকে আলাদা করে download করা যায়। Bottom bar-এ Home / Chat / Settings — Memory এখন Settings-এর ভেতরে।
 

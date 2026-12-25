@@ -39,7 +39,8 @@ fun HomeAvatarScreen(
     onTextureViewReady: (TextureView) -> Unit,
     onWebViewReady: (WebView) -> Unit,
     onModelLoaded: (String) -> Unit,
-    onModelError: (String) -> Unit
+    onModelError: (String) -> Unit,
+    onCameraError: (String) -> Unit = {}
 ) {
     var callSeconds by remember(isVideoCallActive) { mutableIntStateOf(0) }
     LaunchedEffect(isVideoCallActive) {
@@ -61,7 +62,8 @@ fun HomeAvatarScreen(
             ArCameraPreview(
                 modifier = Modifier.fillMaxSize(),
                 useFrontCamera = false,
-                onTextureViewReady = onTextureViewReady
+                onTextureViewReady = onTextureViewReady,
+                onCameraError = onCameraError
             )
         }
 
@@ -146,7 +148,8 @@ fun HomeAvatarScreen(
                 ArCameraPreview(
                     modifier = Modifier.fillMaxSize(),
                     useFrontCamera = useFrontCamera,
-                    onTextureViewReady = onTextureViewReady
+                    onTextureViewReady = onTextureViewReady,
+                    onCameraError = onCameraError
                 )
             }
 

@@ -3,6 +3,7 @@ package com.jhsoft.avataragent.ui
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -359,6 +360,7 @@ fun SettingsScreen(
     var macroInstr by remember { mutableStateOf("") }
     var showDebugLogs by remember { mutableStateOf(false) }
     var openCategory by remember { mutableStateOf<String?>(null) }
+    BackHandler(enabled = openCategory != null) { openCategory = null }
 
     Column(
         modifier = Modifier

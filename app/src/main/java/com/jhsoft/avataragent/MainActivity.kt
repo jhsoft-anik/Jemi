@@ -12,6 +12,7 @@ import android.view.View
 import android.webkit.WebView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -224,7 +225,7 @@ fun JivaAiRoot(
 
     var voiceControllerRef by remember { mutableStateOf<VoiceAgentController?>(null) }
 
-    fun submitPrompt(rawPrompt: String) {
+    fun submitPrompt(rawPrompt: String, speakReply: Boolean = true) {
         val prompt = macroManager.expandIfMatched(rawPrompt)
         messages.add(ChatMessage("user", rawPrompt))
         chatHistoryStore.saveAll(messages)
@@ -238,8 +239,10 @@ fun JivaAiRoot(
             chatHistoryStore.saveAll(messages)
             pushEmotionToAvatar(offlineReply.emotion)
             pushActionToAvatar(offlineReply.action)
-            pushStateToAvatar("speaking")
-            voiceControllerRef?.speak(offlineReply.text, languageTag, selectedCharacter.ttsPitch, selectedCharacter.ttsRate)
+            if (speakReply) {
+                pushStateToAvatar("speaking")
+                voiceControllerRef?.speak(offlineReply.text, languageTag, selectedCharacter.ttsPitch, selectedCharacter.ttsRate)
+            }
             return
         }
 
@@ -270,7 +273,7 @@ fun JivaAiRoot(
                 pushEmotionToAvatar(reply.emotion)
                 pushActionToAvatar(reply.action)
 
-                val usedNeural = if (config.elevenLabsKey.isNotBlank()) {
+                val usedNeural = if (!speakReply) false else if (config.elevenLabsKey.isNotBlank()) {
                     neuralTts.speakWithElevenLabs(
                         apiKey = config.elevenLabsKey,
                         text = reply.text,
@@ -305,7 +308,7 @@ fun JivaAiRoot(
                     )
                 }
 
-                if (!usedNeural) {
+                if (speakReply && !usedNeural) {
                     pushStateToAvatar("speaking")
                     voiceControllerRef?.speak(reply.text, languageTag, selectedCharacter.ttsPitch, selectedCharacter.ttsRate)
                 }
@@ -518,6 +521,9 @@ fun JivaAiRoot(
             }
         )
     } else {
+        // System back: subcategory handled in Settings; tabs go Home first.
+        BackHandler(enabled = selectedTab != 0) { selectedTab = 0 }
+
         Scaffold(
             bottomBar = {
                 NavigationBar(containerColor = Color(0xFF0F172A)) {
@@ -583,6 +589,7 @@ fun JivaAiRoot(
                             }
                         },
                         onTextureViewReady = { tv -> cameraTextureRef = tv },
+                        onCameraError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_LONG).show() },
                         onWebViewReady = { webView -> webViewRef = webView },
                         onModelLoaded = { /* Ready */ },
                         onModelError = { err ->
@@ -605,9 +612,10 @@ fun JivaAiRoot(
                             onClearChat = { messages.clear(); chatHistoryStore.clear() },
                             onPickDocument = { docPickerLauncher.launch(arrayOf("application/pdf", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")) },
                             onSendText = { text ->
+                                // Chat tab = messaging: reply in text only, no voice playback.
                                 neuralTts.stop()
                                 voiceController.stopSpeaking()
-                                submitPrompt(text)
+                                submitPrompt(text, speakReply = false)
                             }
                         )
                     }

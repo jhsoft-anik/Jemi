@@ -103,7 +103,7 @@ object AvatarCatalog {
             roleTitle = "Warm 3D Companion",
             systemPrompt = "তোমার নাম মিষ্টি (Mishti)। তুমি একজন উষ্ণ ও হাসিখুশি ৩ডি এআই চরিত্র, যে বাংলা ও ইংরেজিতে সাবলীলভাবে আড্ডা দেয়।",
             ttsPitch = 1.02f,
-            pack = ModelPack("women_chubby.glb", "$PACK_BASE_URL/women_chubby.glb", 1360908L, "5e05c37957ec82941b274293199a6b61a3f6b595a95b30267512485cf0e7426a")
+            pack = ModelPack("women_chubby.glb", "$PACK_BASE_URL/women_chubby.glb", 5396140L, "b059eafad1011a3eefc041e895c61884b16c7c5e37a1cd76254e8083e4d73f75")
         ),
         AvatarCharacter(
             id = "model_3",
@@ -113,7 +113,7 @@ object AvatarCatalog {
             roleTitle = "Elegant 3D Companion",
             systemPrompt = "তোমার নাম তারা (Tara)। তুমি একজন মার্জিত ও স্মার্ট ৩ডি ভার্চুয়াল সঙ্গী, যে বাংলা ও ইংরেজিতে মানুষের সাথে সাবলীলভাবে কথা বলে।",
             ttsPitch = 1.0f,
-            pack = ModelPack("model_3.glb", "$PACK_BASE_URL/model_3.glb", 29420520L, "3eda711340ceda639c2f9593746630414136032647a4105046db0b73865f20b3")
+            pack = ModelPack("model_3.glb", "$PACK_BASE_URL/model_3.glb", 15522272L, "2261feaddf9f2731513d72ca947c70a6682de8cac16ede385a6aaacd1fe48c5c")
         ),
         AvatarCharacter(
             id = "woman_63",
