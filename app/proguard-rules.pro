@@ -25,3 +25,7 @@
 -keep class com.jhsoft.avataragent.agent.CharacterCategory { *; }
 -keep class com.jhsoft.avataragent.agent.ModelFormat { *; }
 -keep class com.jhsoft.avataragent.agent.CompanionMode { *; }
+
+# Optional annotationonly dependencies (tink via security-crypto, jsoup)
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn org.jspecify.annotations.**
