@@ -29,7 +29,7 @@ object OfflineCommandBrain {
             if (appName.isNotBlank() && appName.split(" ").size <= 2) {
                 val res = DeviceTaskExecutor.execute(context, "open_app", appName, "")
                 if (!res.contains("পাওয়া যায়নি")) {
-                    return AgentReply(text = res, emotion = "happy", action = "wave")
+                    return AgentReply(text = res, emotion = "happy", action = "salute")
                 }
             }
         }

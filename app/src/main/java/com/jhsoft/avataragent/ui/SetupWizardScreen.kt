@@ -76,7 +76,11 @@ fun SetupWizardScreen(
         when (step) {
             1 -> {
                 Text("১. ক্যারেক্টার ও কথা বলার মোড বেছে নিন", color = Color.White, fontWeight = FontWeight.SemiBold)
-                AvatarCatalog.characters.forEach { charItem ->
+                // Setup only offers MAIN + SECOND; EXPERIMENTAL characters are
+                // downloaded later from Settings > Character.
+                AvatarCatalog.characters
+                    .filter { it.category != com.jhsoft.avataragent.agent.CharacterCategory.EXPERIMENTAL }
+                    .forEach { charItem ->
                     val isSelected = charItem.id == selectedCharacter.id
                     Card(
                         onClick = { selectedCharacter = charItem },

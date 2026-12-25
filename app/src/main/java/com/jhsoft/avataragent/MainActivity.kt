@@ -107,7 +107,13 @@ fun JivaAiRoot(
     val scope = rememberCoroutineScope()
     val apiClient = remember { AgentApiClient() }
     val packManager = remember { ModelPackManager(context) }
-    var packsReady by remember { mutableStateOf(packManager.missingCharacters().isEmpty()) }
+    // First-run gate: setup only requires the SECOND character pack.
+    // Once completed (or packs already on disk), never block the app again.
+    var packsReady by remember {
+        mutableStateOf(
+            prefs.getBoolean("packs_setup_done", false) || packManager.requiredMissing().isEmpty()
+        )
+    }
     var packTick by remember { mutableIntStateOf(0) }
     var packProgress by remember { mutableStateOf<Map<String, Float>>(emptyMap()) }
 
@@ -479,6 +485,7 @@ fun JivaAiRoot(
             onComplete = {
                 packsReady = true
                 packTick++
+                prefs.edit().putBoolean("packs_setup_done", true).apply()
             }
         )
     } else if (!isSetupDone) {
@@ -516,8 +523,7 @@ fun JivaAiRoot(
                 NavigationBar(containerColor = Color(0xFF0F172A)) {
                     NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Default.Home, contentDescription = "Home") }, label = { Text("Home") })
                     NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Default.Chat, contentDescription = "Chat") }, label = { Text("Chat") })
-                    NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Default.Bookmark, contentDescription = "Memory") }, label = { Text("Memory") })
-                    NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 }, icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") }, label = { Text("Settings") })
+                    NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") }, label = { Text("Settings") })
                 }
             }
         ) { padding ->
@@ -606,17 +612,6 @@ fun JivaAiRoot(
                         )
                     }
                     2 -> Box(modifier = Modifier.fillMaxSize().zIndex(2f).background(Color(0xFF070A12))) {
-                        MemoryScreen(
-                            memories = memories,
-                            onAddMemory = { fact -> memoryStore.addMemory(fact); memories = memoryStore.getAll() },
-                            onDeleteMemory = { idx -> memoryStore.deleteAt(idx); memories = memoryStore.getAll() },
-                            onGenerateMoodJournal = {
-                                selectedTab = 1
-                                submitPrompt("আমাদের আজকের কথাবার্তা বিশ্লেষণ করে আমার মুড কেমন ছিল এবং একটি ছোট পারসোনাল পরামর্শ বাংলায় বলো।")
-                            }
-                        )
-                    }
-                    3 -> Box(modifier = Modifier.fillMaxSize().zIndex(2f).background(Color(0xFF070A12))) {
                         SettingsScreen(
                             selectedCharacter = selectedCharacter,
                             selectedMode = selectedMode,
@@ -723,6 +718,13 @@ fun JivaAiRoot(
                                     isFloatingEnabled = false
                                     context.stopService(Intent(context, FloatingAvatarService::class.java))
                                 }
+                            },
+                            memories = memories,
+                            onAddMemory = { fact -> memoryStore.addMemory(fact); memories = memoryStore.getAll() },
+                            onDeleteMemory = { idx -> memoryStore.deleteAt(idx); memories = memoryStore.getAll() },
+                            onGenerateMoodJournal = {
+                                selectedTab = 1
+                                submitPrompt("আমাদের আজকের কথাবার্তা বিশ্লেষণ করে আমার মুড কেমন ছিল এবং একটি ছোট পারসোনাল পরামর্শ বাংলায় বলো।")
                             },
                             onAddMacro = { t, i -> macroManager.addMacro(t, i); macros = macroManager.getAll() },
                             onDeleteMacro = { idx -> macroManager.deleteAt(idx); macros = macroManager.getAll() },

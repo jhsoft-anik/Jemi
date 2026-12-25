@@ -85,17 +85,25 @@ class AgentApiClient {
 
             RESPONSE TAG RULES (place only at the very start of your final spoken reply):
             1. ALWAYS start with one mood tag: [MOOD:neutral], [MOOD:happy], [MOOD:sad], [MOOD:angry], [MOOD:surprised], or [MOOD:thinking].
-            2. Whenever asked for a gesture (e.g. "হাই দাও", "হ্যালো", "নাচো", "সালাম দাও", "মাথা নাড়াও"), add ONE tag: [ACTION:wave], [ACTION:dance], [ACTION:bow], or [ACTION:nod].$teacherExtra
+            2. Whenever asked for a gesture, add ONE tag: [ACTION:wave] (হাই/হ্যালো), [ACTION:bye] (বিদায়/টাটা/আজ আর কথা না), [ACTION:salute] (কোনো কাজ দেওয়া বা সম্পন্ন হলে), [ACTION:laugh] (মজার কথা/হাসো বললে), [ACTION:dance] (নাচো), [ACTION:bow] (সালাম/নমস্কার), or [ACTION:nod] (মাথা নাড়াও).$teacherExtra
         """.trimIndent()
     }
 
     private fun detectRequestedAction(userMessage: String): String {
         val m = userMessage.lowercase()
         return when {
-            m.contains("হাই") || m.contains("হ্যালো") || m.contains("hi") || m.contains("hello") || m.contains("wave") || m.contains("টাটা") || m.contains("বাই") -> "wave"
+            m.contains("টাটা") || m.contains("বাই বাই") || m.contains("আর কথা না") || m.contains("আজকের মতো") || m.contains("bye") || m.contains("tata") -> "bye"
+            m.contains("হাসো") || m.contains("হাসাও") || m.contains("laugh") || m.contains("মজা করো") -> "laugh"
+            m.contains("সেলুট") || m.contains("salute") -> "salute"
+            m.contains("হাই") || m.contains("হ্যালো") || m.contains("hello") || m.contains("wave") -> "wave"
             m.contains("নাচ") || m.contains("dance") -> "dance"
             m.contains("সালাম") || m.contains("নমস্কার") || m.contains("bow") -> "bow"
             m.contains("মাথা") || m.contains("nod") || m.contains("হ্যাঁ বল") -> "nod"
+            // Any concrete task request gets a salute acknowledgement.
+            m.contains("কাজ করো") || m.contains("কাজটা") || m.contains("করে দাও") || m.contains("খুলে দাও") ||
+                m.contains("চালু করো") || m.contains("বাজাও") || m.contains("সার্চ করো") || m.contains("search") ||
+                m.contains("পড়ে শোনাও") || m.contains("ফোন করো") || m.contains("ডায়াল") ||
+                m.startsWith("open ") || m.contains(" খোলো") -> "salute"
             else -> "none"
         }
     }
@@ -107,7 +115,7 @@ class AgentApiClient {
         val emotion = moodRegex.find(text)?.groupValues?.getOrNull(1)?.lowercase() ?: "neutral"
         text = text.replace(moodRegex, "")
 
-        val actionRegex = Regex("\\[ACTION:(wave|dance|bow|nod)\\]", RegexOption.IGNORE_CASE)
+        val actionRegex = Regex("\\[ACTION:(wave|dance|bow|nod|bye|salute|laugh)\\]", RegexOption.IGNORE_CASE)
         val parsedAction = actionRegex.find(text)?.groupValues?.getOrNull(1)?.lowercase() ?: "none"
         text = text.replace(actionRegex, "")
         val finalAction = if (parsedAction != "none") parsedAction else detectRequestedAction(userMessage)

@@ -6,7 +6,12 @@
   <title>Jemi 3D Stage</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
+    html {
+      width: 100%;
+      height: 100%;
+      background: #050811;
+    }
+    body {
       width: 100%;
       height: 100%;
       overflow: hidden;
@@ -17,7 +22,7 @@
     }
     body.bg-cyber { background: radial-gradient(circle at 50% 25%, #311042 0%, #0f172a 55%, #020617 100%); }
     body.bg-warm { background: radial-gradient(circle at 50% 30%, #422006 0%, #1c1917 65%, #0c0a09 100%); }
-    body.bg-ar { background: transparent !important; }
+    html.bg-ar, body.bg-ar { background: transparent !important; }
     #canvas-container { width: 100%; height: 100%; position: relative; }
     #loading-overlay {
       position: absolute;
@@ -120,6 +125,7 @@
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setSize(w, h);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -162,6 +168,8 @@
     let currentGlb = null;
     let vrmMixer = null;
     let glbBaseY = 0;
+    let glbMixer = null;
+    let glbBones = {};
     let agentState = 'idle';
     let currentEmotion = 'neutral';
     let activeAction = 'none';
@@ -184,6 +192,8 @@
     function clearCurrentModel() {
       if (vrmMixer) { vrmMixer.stopAllAction(); vrmMixer = null; }
       if (currentVrm) { scene.remove(currentVrm.scene); VRMUtils.deepDispose(currentVrm.scene); currentVrm = null; }
+      if (glbMixer) { glbMixer.stopAllAction(); glbMixer = null; }
+      glbBones = {};
       if (currentGlb) {
         scene.remove(currentGlb);
         currentGlb.traverse((obj) => {
@@ -253,6 +263,12 @@
           model.traverse((obj) => { obj.frustumCulled = false; });
           scene.add(model);
           currentGlb = model;
+          if (gltf.animations && gltf.animations.length > 0) {
+            glbMixer = new THREE.AnimationMixer(model);
+            glbMixer.clipAction(gltf.animations[0]).play();
+          } else {
+            collectGlbBones(model);
+          }
           frameObject(model, false);
         }
         loadingOverlay.classList.add('hidden');
@@ -299,11 +315,24 @@
         let rArmZ = -1.15 - Math.sin(t * 1.4) * 0.03;
         let lArmX = 0, rArmX = 0;
         let lLowerZ = 0.15, rLowerZ = -0.15;
+        let lLowerX = 0, rLowerX = 0;
         let spineX = Math.sin(t * 2.1) * 0.02;
 
-        if (activeAction === 'wave') {
-          rArmZ = -0.35 + Math.sin(t * 10.0) * 0.25;
-          rLowerZ = -0.85 + Math.sin(t * 10.0) * 0.25;
+        if (activeAction === 'wave' || activeAction === 'bye') {
+          const waveSpeed = activeAction === 'bye' ? 7.0 : 10.0;
+          rArmZ = -2.35 + Math.sin(t * waveSpeed) * 0.12;
+          rArmX = -0.15;
+          rLowerZ = -0.55 + Math.sin(t * waveSpeed) * 0.5;
+        } else if (activeAction === 'salute') {
+          rArmZ = -2.15;
+          rArmX = -0.10;
+          rLowerZ = -2.3;
+          rLowerX = -0.3;
+        } else if (activeAction === 'laugh') {
+          lArmZ = 1.35 + Math.sin(t * 11.0) * 0.18;
+          rArmZ = -1.35 - Math.sin(t * 11.0) * 0.18;
+          lLowerZ = 0.55; rLowerZ = -0.55;
+          spineX = -0.03 + Math.sin(t * 13.0) * 0.05;
         } else if (activeAction === 'dance') {
           lArmZ = 0.7 + Math.sin(t * 7.0) * 0.45;
           rArmZ = -0.7 + Math.sin(t * 7.0) * 0.45;
@@ -335,8 +364,8 @@
           rightUpper.rotation.z = THREE.MathUtils.lerp(rightUpper.rotation.z, rArmZ, dt * 7);
           rightUpper.rotation.x = THREE.MathUtils.lerp(rightUpper.rotation.x, rArmX, dt * 7);
         }
-        if (leftLower) leftLower.rotation.z = THREE.MathUtils.lerp(leftLower.rotation.z, lLowerZ, dt * 7);
-        if (rightLower) rightLower.rotation.z = THREE.MathUtils.lerp(rightLower.rotation.z, rLowerZ, dt * 7);
+        if (leftLower) { leftLower.rotation.z = THREE.MathUtils.lerp(leftLower.rotation.z, lLowerZ, dt * 7); leftLower.rotation.x = THREE.MathUtils.lerp(leftLower.rotation.x, lLowerX, dt * 7); }
+        if (rightLower) { rightLower.rotation.z = THREE.MathUtils.lerp(rightLower.rotation.z, rLowerZ, dt * 7); rightLower.rotation.x = THREE.MathUtils.lerp(rightLower.rotation.x, rLowerX, dt * 7); }
         if (spine) spine.rotation.x = THREE.MathUtils.lerp(spine.rotation.x, spineX, dt * 5);
         if (chest) chest.rotation.x = THREE.MathUtils.lerp(chest.rotation.x, spineX * 0.6, dt * 5);
 
@@ -346,6 +375,9 @@
           let hz = 0;
 
           if (activeAction === 'nod') hx = Math.sin(t * 9.0) * 0.18;
+          else if (activeAction === 'bye') { hz = 0.14; hx = -0.05 + Math.sin(t * 7.0) * 0.03; }
+          else if (activeAction === 'salute') { hx = 0; hy = 0; hz = 0; }
+          else if (activeAction === 'laugh') { hx = -0.16 + Math.sin(t * 13.0) * 0.04; hz = Math.sin(t * 11.0) * 0.06; }
           else if (currentEmotion === 'sad') { hx = 0.18 + Math.sin(t * 2.0) * 0.02; hz = Math.sin(t * 1.5) * 0.05; }
           else if (currentEmotion === 'happy') { hx = -0.05 + Math.sin(t * 5.0) * 0.05; hz = Math.sin(t * 3.5) * 0.08; }
           else if (currentEmotion === 'surprised') hx = -0.10;
@@ -379,7 +411,7 @@
 
         exp.setValue('aa', mouthOpen);
         exp.setValue('ou', mouthOu);
-        exp.setValue('happy', currentEmotion === 'happy' ? 0.85 : (agentState === 'speaking' ? 0.15 : 0.0));
+        exp.setValue('happy', activeAction === 'laugh' ? 1.0 : (currentEmotion === 'happy' ? 0.85 : (agentState === 'speaking' ? 0.45 : 0.0)));
         exp.setValue('sad', currentEmotion === 'sad' ? 0.85 : 0.0);
         exp.setValue('angry', currentEmotion === 'angry' ? 0.80 : 0.0);
         exp.setValue('surprised', currentEmotion === 'surprised' ? 0.80 : 0.0);
@@ -387,10 +419,94 @@
       vrm.update(dt);
     }
 
+
+    function collectGlbBones(model) {
+      glbBones = {};
+      const wanted = [
+        ['leftUpperArm', ['upperarm', 'upper_arm']],
+        ['rightUpperArm', ['upperarm', 'upper_arm']],
+        ['leftForearm', ['forearm', 'fore_arm', 'lowerarm', 'lower_arm']],
+        ['rightForearm', ['forearm', 'fore_arm', 'lowerarm', 'lower_arm']],
+        ['leftHand', ['hand', 'wrist']],
+        ['rightHand', ['hand', 'wrist']],
+        ['head', ['head']],
+        ['neck', ['neck']],
+        ['spine', ['spine', 'chest']]
+      ];
+      model.traverse((obj) => {
+        if (!obj.name) return;
+        const n = obj.name.replace(/[^a-z]/gi, '').toLowerCase();
+        const isLeft = /(_l_|left|^l)/i.test(obj.name) || n.includes('left');
+        const isRight = /(_r_|right|^r)/i.test(obj.name) || n.includes('right');
+        for (const [key, tokens] of wanted) {
+          if (glbBones[key]) continue;
+          if (key.startsWith('left') && !isLeft) continue;
+          if (key.startsWith('right') && !isRight) continue;
+          if (tokens.some((tok) => n.includes(tok.replace(/[^a-z]/gi, '')))) {
+            glbBones[key] = { node: obj, base: obj.quaternion.clone() };
+            break;
+          }
+        }
+      });
+    }
+
+    const _offEuler = new THREE.Euler();
+    const _offQuat = new THREE.Quaternion();
+    const _targetQuat = new THREE.Quaternion();
+    function poseGlbBone(entry, x, y, z, dt, speed) {
+      if (!entry) return;
+      _offEuler.set(x, y, z);
+      _offQuat.setFromEuler(_offEuler);
+      _targetQuat.copy(entry.base).multiply(_offQuat);
+      entry.node.quaternion.slerp(_targetQuat, Math.min(1, dt * (speed || 7)));
+    }
+
     function animateGlb(model, t, dt) {
-      const bounceSpeed = (currentEmotion === 'happy' || activeAction === 'dance') ? 5.5 : 2.0;
-      const bounceAmp = (currentEmotion === 'happy' || activeAction === 'dance') ? 0.05 : 0.025;
+      if (glbMixer) { glbMixer.update(dt); return; }
+      const hasBones = Object.keys(glbBones).length > 0;
+      const bounceSpeed = (currentEmotion === 'happy' || activeAction === 'dance' || activeAction === 'laugh') ? 5.5 : 2.0;
+      const bounceAmp = (currentEmotion === 'happy' || activeAction === 'dance' || activeAction === 'laugh') ? 0.05 : 0.025;
       model.position.y = glbBaseY + Math.sin(t * bounceSpeed) * bounceAmp;
+      if (hasBones) {
+        const lu = glbBones.leftUpperArm, ru = glbBones.rightUpperArm;
+        const lf = glbBones.leftForearm, rf = glbBones.rightForearm;
+        const headB = glbBones.head, spineB = glbBones.spine;
+        if (activeAction === 'wave' || activeAction === 'bye') {
+          const sp = activeAction === 'bye' ? 7.0 : 10.0;
+          poseGlbBone(ru, 0, 0, -0.95, dt);
+          poseGlbBone(rf, 0, 0, Math.sin(t * sp) * 0.55, dt, 10);
+          poseGlbBone(headB, -0.04, 0, 0.12, dt);
+        } else if (activeAction === 'salute') {
+          poseGlbBone(ru, -0.55, 0, -0.75, dt);
+          poseGlbBone(rf, 0, 0, 1.7, dt);
+          poseGlbBone(headB, 0, 0, 0, dt);
+        } else if (activeAction === 'laugh') {
+          poseGlbBone(lu, 0, 0, 0.35 + Math.sin(t * 11) * 0.12, dt, 10);
+          poseGlbBone(ru, 0, 0, -0.35 - Math.sin(t * 11) * 0.12, dt, 10);
+          poseGlbBone(headB, -0.16 + Math.sin(t * 13) * 0.04, 0, Math.sin(t * 11) * 0.05, dt, 10);
+          poseGlbBone(spineB, Math.sin(t * 13) * 0.05, 0, 0, dt, 10);
+        } else if (activeAction === 'dance') {
+          poseGlbBone(lu, 0, 0, 0.5 + Math.sin(t * 7) * 0.35, dt, 10);
+          poseGlbBone(ru, 0, 0, -0.5 - Math.sin(t * 7) * 0.35, dt, 10);
+          model.rotation.y = Math.sin(t * 3.5) * 0.25;
+        } else if (activeAction === 'bow') {
+          poseGlbBone(spineB, 0.35, 0, 0, dt);
+          poseGlbBone(headB, 0.3, 0, 0, dt);
+        } else if (currentEmotion === 'happy' || agentState === 'speaking') {
+          poseGlbBone(lu, 0, 0, 0.10 + Math.sin(t * 3.2) * 0.05, dt);
+          poseGlbBone(ru, 0, 0, -0.10 - Math.cos(t * 3.2) * 0.05, dt);
+          poseGlbBone(lf, 0, 0, 0.22, dt);
+          poseGlbBone(rf, 0, 0, -0.22, dt);
+          poseGlbBone(headB, Math.sin(t * 5.0) * 0.03, Math.sin(t * 2.5) * 0.08, 0, dt);
+        } else {
+          poseGlbBone(lu, 0, 0, Math.sin(t * 1.4) * 0.04, dt, 3);
+          poseGlbBone(ru, 0, 0, -Math.sin(t * 1.4) * 0.04, dt, 3);
+          poseGlbBone(headB, Math.sin(t * 0.9) * 0.03, Math.sin(t * 0.6) * 0.06, 0, dt, 3);
+        }
+        if (agentState === 'speaking') model.scale.y = model.scale.x * (1 + Math.abs(Math.sin(t * 12.0)) * 0.012);
+        else model.scale.y = model.scale.x;
+        return;
+      }
       if (agentState === 'speaking') {
         model.rotation.y = Math.sin(t * 3.5) * 0.14;
         model.scale.y = model.scale.x * (1 + Math.abs(Math.sin(t * 12.0)) * 0.018);
@@ -441,10 +557,11 @@
       loadVrma: (url) => loadVrma(url),
       setState: (state) => { agentState = state || 'idle'; },
       setEmotion: (emotion) => { currentEmotion = emotion || 'neutral'; },
-      playAction: (action) => { activeAction = action || 'none'; actionTimer = 3.2; },
+      playAction: (action) => { activeAction = action || 'none'; actionTimer = (action === 'bye') ? 4.5 : (action === 'salute') ? 2.8 : (action === 'laugh') ? 3.5 : 3.2; },
       setPaused: (paused) => { isPaused = Boolean(paused); if (!isPaused) clock.getDelta(); },
       setBackgroundMode: (mode) => {
         document.body.classList.remove('bg-cyber', 'bg-warm', 'bg-ar');
+        document.documentElement.classList.toggle('bg-ar', mode === 'ar');
         if (mode === 'cyber') document.body.classList.add('bg-cyber');
         else if (mode === 'warm') document.body.classList.add('bg-warm');
         else if (mode === 'ar') document.body.classList.add('bg-ar');

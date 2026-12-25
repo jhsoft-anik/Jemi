@@ -45,6 +45,14 @@ class ModelPackManager(context: Context) {
 
     fun missingBytes(): Long = missingCharacters().sumOf { it.pack?.sizeBytes ?: 0L }
 
+    /** First-run setup only requires the SECOND character (Neela).
+     *  EXPERIMENTAL packs are optional and fetched later from Settings. */
+    fun requiredCharacters(): List<AvatarCharacter> =
+        AvatarCatalog.characters.filter { it.category == CharacterCategory.SECOND }
+
+    fun requiredMissing(): List<AvatarCharacter> =
+        requiredCharacters().filter { !isDownloaded(it) }
+
     fun delete(character: AvatarCharacter) {
         packFile(character)?.delete()
         character.pack?.let { File(packsDir, it.fileName + TMP_SUFFIX).delete() }

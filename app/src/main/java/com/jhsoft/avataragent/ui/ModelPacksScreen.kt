@@ -43,7 +43,8 @@ fun ModelPacksScreen(
     var progress by remember { mutableStateOf<Map<String, Float>>(emptyMap()) }
     var errorText by remember { mutableStateOf<String?>(null) }
 
-    val packCharacters = AvatarCatalog.characters.filter { it.pack != null }
+    // Setup phase: only the SECOND character (Neela) is downloaded here.
+    val packCharacters = AvatarCatalog.characters.filter { it.category == com.jhsoft.avataragent.agent.CharacterCategory.SECOND }
     val missing = packCharacters.filter { it.id !in doneIds && !packManager.isDownloaded(it) }
     val missingBytes = missing.sumOf { it.pack?.sizeBytes ?: 0L }
     val allDone = missing.isEmpty() && !downloading
@@ -107,11 +108,26 @@ fun ModelPacksScreen(
         }
 
         Text(
-            "Jemi APK-র আকার ছোট রাখতে Juanita ছাড়া বাকি ক্যারেক্টারগুলো আলাদা pack হিসেবে আসে। " +
-                "একবার download হলে তারপর থেকে ইন্টারনেট ছাড়াই চলবে। Wi-Fi ব্যবহার করা ভালো।",
+            "Jemi (মূল ক্যারেক্টার) অ্যাপের ভেতরেই আছে। এখন শুধু Neela-র pack download হচ্ছে — " +
+                "বাকি Experimental ক্যারেক্টারগুলো পরে Settings থেকে নেওয়া যাবে। একবার download হলে ইন্টারনেট ছাড়াই চলবে। Wi-Fi ব্যবহার করা ভালো।",
             color = Color(0xFFCBD5E1),
             fontSize = 13.sp
         )
+
+        // Bundled main character (already inside the APK)
+        val mainCharacter = AvatarCatalog.characters.first()
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(mainCharacter.displayName, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("মূল ক্যারেক্টার • অ্যাপের ভেতরেই আছে", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+                }
+                Icon(Icons.Default.CheckCircle, contentDescription = "Included", tint = Color(0xFF4ADE80))
+            }
+        }
 
         packCharacters.forEach { character: AvatarCharacter ->
             val isDone = character.id in doneIds || packManager.isDownloaded(character)
@@ -171,7 +187,7 @@ fun ModelPacksScreen(
             )
         }
         Text(
-            "Juanita আগে থেকেই অ্যাপে আছে — সে জন্য অপেক্ষা করতে হবে না, বাকিগুলো একবারে নেমে গেলে সব ক্যারেক্টার পাবেন।",
+            "Jemi আগে থেকেই অ্যাপে আছে। Neela download শেষ হলেই সেটআপে যাওয়া যাবে।",
             color = Color(0xFF64748B),
             fontSize = 11.sp
         )

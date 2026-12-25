@@ -1,10 +1,10 @@
-# Jemi v11 — Live 3D AI Avatar Companion App
+# Jemi v12 — Live 3D AI Avatar Companion App
 
-**Current version:** 11.0.0 (versionCode 12)
+**Current version:** 12.0.0 (versionCode 13)
 
-APK-র সাইজ ছোট রাখতে শুধু Juanita মডেল APK-র ভেতরে থাকে (~32 MB APK)। বাকি ক্যারেক্টারগুলো প্রথমবার setup-এ একসাথে download হয় (GitHub Release pack থেকে, HTTPS + SHA-256 যাচাইসহ), তারপর সম্পূর্ণ offline চলে। Settings → Character Packs থেকে যেকোনো pack পরে আবার download/মুছে ফেলা যায়।
+APK-র সাইজ ছোট রাখতে শুধু মূল ক্যারেক্টার **Jemi**-র মডেল APK-র ভেতরে থাকে (~32 MB APK)। প্রথমবার setup-এ শুধু দ্বিতীয় ক্যারেক্টার **Neela**-র pack download হয় (GitHub Release থেকে, SHA-256 যাচাইসহ), তারপর সম্পূর্ণ offline চলে। বাকি Experimental ক্যারেক্টার (Riya, Mishti, Tara, Sathi) Settings → ক্যারেক্টার → Experimental থেকে আলাদা করে download করা যায়। Bottom bar-এ Home / Chat / Settings — Memory এখন Settings-এর ভেতরে।
 
-**Jemi** একটি সম্পূর্ণ লাইভ ৩ডি এআই চ্যাট ও ভয়েস কম্প্যানিয়ন অ্যান্ড্রয়েড অ্যাপ। অ্যাপ ওপেন করলেই আপনার ৬টি ৩ডি ক্যারেক্টার (`juanita.vrm`, `blue_haired.vrm`, `model.glb`, `women_chubby.glb`, `model_3.glb`, `woman_63.glb`) থেকে বেছে নেওয়া ক্যারেক্টার সামনে আসবে এবং সাবলীল **বাংলা ও ইংরেজিতে** লাইভ কথা বলবে।
+**Jemi** একটি সম্পূর্ণ লাইভ ৩ডি এআই চ্যাট ও ভয়েস কম্প্যানিয়ন অ্যান্ড্রয়েড অ্যাপ। অ্যাপ ওপেন করলেই আপনার ৬টি ৩ডি ক্যারেক্টার (Jemi, Neela, Riya, Mishti, Tara, Sathi) থেকে বেছে নেওয়া ক্যারেক্টার সামনে আসবে এবং সাবলীল **বাংলা ও ইংরেজিতে** লাইভ কথা বলবে।
 
 ## মূল ফিচারসমূহ
 1. **পছন্দমতো পারসোনালিটি মোড**: হোম স্ক্রিন ও Settings থেকে **ফ্রেন্ড মোড**, **টিচার মোড**, **গার্লফ্রেন্ড মোড** ও **অ্যাসিস্ট্যান্ট মোড** পরিবর্তন করা যাবে।

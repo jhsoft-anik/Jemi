@@ -332,6 +332,10 @@ fun SettingsScreen(
     packProgress: Map<String, Float> = emptyMap(),
     onDownloadPack: (AvatarCharacter) -> Unit = {},
     onDeletePack: (AvatarCharacter) -> Unit = {},
+    memories: List<String> = emptyList(),
+    onAddMemory: (String) -> Unit = {},
+    onDeleteMemory: (Int) -> Unit = {},
+    onGenerateMoodJournal: () -> Unit = {},
     onPlayAction: (String) -> Unit,
     onResetCamera: () -> Unit,
     onTogglePin: (Boolean, String) -> Unit,
@@ -354,6 +358,7 @@ fun SettingsScreen(
     var macroTrigger by remember { mutableStateOf("") }
     var macroInstr by remember { mutableStateOf("") }
     var showDebugLogs by remember { mutableStateOf(false) }
+    var openCategory by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
@@ -364,9 +369,12 @@ fun SettingsScreen(
     ) {
         Text("Jemi Settings (Bond Lv.$bondLevel)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 
-        Text("৩ডি ক্যারেক্টার পরিবর্তন করুন", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        when (openCategory) {
+            "character" -> {
+                CategoryBackRow("ক্যারেক্টার") { openCategory = null }
+        Text("মূল ও দ্বিতীয় ক্যারেক্টার", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AvatarCatalog.characters.forEach { charItem ->
+            AvatarCatalog.characters.filter { it.category != CharacterCategory.EXPERIMENTAL }.forEach { charItem ->
                 val isSelected = charItem.id == selectedCharacter.id
                 Card(
                     onClick = { onSelectCharacter(charItem) },
@@ -376,15 +384,26 @@ fun SettingsScreen(
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text("${charItem.displayName} (${charItem.format.name})", fontWeight = FontWeight.Bold, color = Color.White)
                         Text(charItem.roleTitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFFCBD5E1))
+                        if (charItem.pack != null && charItem.id !in downloadedPackIds) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Pack download হয়নি", style = MaterialTheme.typography.bodySmall, color = Color(0xFFFBBF24))
+                                OutlinedButton(onClick = { onDownloadPack(charItem) }) { Text("Download", fontSize = 12.sp) }
+                            }
+                        }
                     }
                 }
             }
         }
-
-        val packCharacters = AvatarCatalog.characters.filter { it.pack != null }
+        Text("কথা বলার মোড", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        LazyRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(CompanionMode.entries.toList()) { mode ->
+                FilterChip(selected = mode == selectedMode, onClick = { onSelectMode(mode) }, label = { Text(mode.labelBn, fontSize = 11.sp) })
+            }
+        }
+        val packCharacters = AvatarCatalog.characters.filter { it.category == CharacterCategory.EXPERIMENTAL && it.pack != null }
         if (packCharacters.isNotEmpty()) {
-            Text("Character Packs (ডাউনলোড)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text("Juanita অ্যাপের ভেতরেই আছে। বাকিগুলো একবার download করলেই offline চলবে।", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+            Text("Experimental ক্যারেক্টার", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("এগুলো optional experimental ক্যারেক্টার — download করলেই offline চলবে।", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 packCharacters.forEach { charItem ->
                     val isDownloaded = charItem.id in downloadedPackIds
@@ -430,14 +449,20 @@ fun SettingsScreen(
                 }
             }
         }
-
-        Text("কথা বলার মোড", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        LazyRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(CompanionMode.entries.toList()) { mode ->
-                FilterChip(selected = mode == selectedMode, onClick = { onSelectMode(mode) }, label = { Text(mode.labelBn, fontSize = 11.sp) })
             }
-        }
-
+            "memory" -> {
+                CategoryBackRow("মেমোরি") { openCategory = null }
+                Box(modifier = Modifier.fillMaxWidth().height(620.dp)) {
+                    MemoryScreen(
+                        memories = memories,
+                        onAddMemory = onAddMemory,
+                        onDeleteMemory = onDeleteMemory,
+                        onGenerateMoodJournal = onGenerateMoodJournal
+                    )
+                }
+            }
+            "voice" -> {
+                CategoryBackRow("ভয়েস, স্টেজ ও অটোমেশন") { openCategory = null }
         Text("স্টেজ ব্যাকগ্রাউন্ড ও ভাষা", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             items(listOf("studio" to "Studio", "cyber" to "Cyber", "warm" to "Warm", "ar" to "AR Cam")) { (id, label) ->
@@ -448,7 +473,6 @@ fun SettingsScreen(
             FilterChip(selected = languageTag == "bn-BD", onClick = { onSelectLanguage("bn-BD") }, label = { Text("বাংলা (bn-BD)") })
             FilterChip(selected = languageTag == "en-US", onClick = { onSelectLanguage("en-US") }, label = { Text("English (en-US)") })
         }
-
         Text("ভয়েস, সেন্সর ও ওভারলে কন্ট্রোল", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         SettingSwitchRow("Hands-free Call Mode", "কথা বলা শেষ হলে অটোমেটিক আবার শুনবে", isCallMode, onToggleCallMode)
         SettingSwitchRow("Live Camera Vision", "ক্যামেরা দিয়ে বই বা দৃশ্য দেখে উত্তর দেবে", isVisionMode, onToggleVisionMode)
@@ -456,7 +480,7 @@ fun SettingsScreen(
         SettingSwitchRow("Floating Character Overlay", "অন্য অ্যাপের ওপর ক্যারেক্টার বাবল ভাসবে", isFloatingEnabled, onToggleFloating)
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(listOf("wave" to "হাই", "dance" to "নাচ", "bow" to "সালাম", "nod" to "হ্যাঁ")) { (act, label) ->
+            items(listOf("wave" to "হাই", "bye" to "টাটা", "salute" to "সেলুট", "laugh" to "হাসো", "dance" to "নাচ", "bow" to "সালাম", "nod" to "হ্যাঁ")) { (act, label) ->
                 OutlinedButton(onClick = { onPlayAction(act) }, contentPadding = PaddingValues(horizontal = 10.dp)) {
                     Text(label, fontSize = 12.sp)
                 }
@@ -469,7 +493,7 @@ fun SettingsScreen(
         }
 
         HorizontalDivider(color = Color(0xFF334155))
-
+        SettingSwitchRow("Daily Check-in Notifications", "প্রতিদিন ক্যারেক্টারের খোঁজখবর নেওয়া মেসেজ", enableDailyCheckIn) { enableDailyCheckIn = it }
         Text("Voice Macros & Routines", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         macros.forEachIndexed { idx, mac ->
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), modifier = Modifier.fillMaxWidth()) {
@@ -496,50 +520,9 @@ fun SettingsScreen(
         }, modifier = Modifier.fillMaxWidth()) { Text("Add Voice Macro") }
 
         HorizontalDivider(color = Color(0xFF334155))
-
-        Text("পাওয়ার এজেন্ট পারমিশন", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }, modifier = Modifier.weight(1f)) {
-                Text("Notifications", fontSize = 11.sp)
             }
-            OutlinedButton(onClick = { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }, modifier = Modifier.weight(1f)) {
-                Text("Accessibility", fontSize = 11.sp)
-            }
-            OutlinedButton(onClick = { ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}"))) }, modifier = Modifier.weight(1f)) {
-                Text("Overlay", fontSize = 11.sp)
-            }
-        }
-
-        Text("ব্যাকআপ ও রিস্টোর (JSON)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = onExportBackup, modifier = Modifier.weight(1f)) { Text("Export Backup") }
-            OutlinedButton(onClick = onImportBackup, modifier = Modifier.weight(1f)) { Text("Restore Backup") }
-        }
-
-        HorizontalDivider(color = Color(0xFF334155))
-
-        Text("প্রাইভেসি ও নোটিফিকেশন", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        SettingSwitchRow("Privacy PIN Lock", "অ্যাপ খোলার সময় ৪-ডিজিটের PIN চাইবে", isPinOn) { checked ->
-            isPinOn = checked
-            if (!checked) onTogglePin(false, "")
-        }
-        if (isPinOn) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = pinInput,
-                    onValueChange = { if (it.length <= 4 && it.all(Char::isDigit)) pinInput = it },
-                    label = { Text("নতুন ৪-ডিজিট PIN") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                Button(onClick = { if (pinInput.length == 4) { onTogglePin(true, pinInput); pinInput = "" } }) { Text("Set PIN") }
-            }
-        }
-        SettingSwitchRow("Daily Check-in Notifications", "প্রতিদিন ক্যারেক্টারের খোঁজখবর নেওয়া মেসেজ", enableDailyCheckIn) { enableDailyCheckIn = it }
-
-        HorizontalDivider(color = Color(0xFF334155))
-
+            "ai" -> {
+                CategoryBackRow("AI ও Keys") { openCategory = null }
         Text("AI Provider & Keys", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
@@ -589,6 +572,48 @@ fun SettingsScreen(
         }
 
         HorizontalDivider(color = Color(0xFF334155))
+            }
+            "privacy" -> {
+                CategoryBackRow("Privacy, Backup ও Permissions") { openCategory = null }
+        Text("পাওয়ার এজেন্ট পারমিশন", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }, modifier = Modifier.weight(1f)) {
+                Text("Notifications", fontSize = 11.sp)
+            }
+            OutlinedButton(onClick = { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }, modifier = Modifier.weight(1f)) {
+                Text("Accessibility", fontSize = 11.sp)
+            }
+            OutlinedButton(onClick = { ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}"))) }, modifier = Modifier.weight(1f)) {
+                Text("Overlay", fontSize = 11.sp)
+            }
+        }
+        Text("ব্যাকআপ ও রিস্টোর (JSON)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = onExportBackup, modifier = Modifier.weight(1f)) { Text("Export Backup") }
+            OutlinedButton(onClick = onImportBackup, modifier = Modifier.weight(1f)) { Text("Restore Backup") }
+        }
+
+        HorizontalDivider(color = Color(0xFF334155))
+        Text("প্রাইভেসি ও নোটিফিকেশন", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        SettingSwitchRow("Privacy PIN Lock", "অ্যাপ খোলার সময় ৪-ডিজিটের PIN চাইবে", isPinOn) { checked ->
+            isPinOn = checked
+            if (!checked) onTogglePin(false, "")
+        }
+        if (isPinOn) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = pinInput,
+                    onValueChange = { if (it.length <= 4 && it.all(Char::isDigit)) pinInput = it },
+                    label = { Text("নতুন ৪-ডিজিট PIN") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                Button(onClick = { if (pinInput.length == 4) { onTogglePin(true, pinInput); pinInput = "" } }) { Text("Set PIN") }
+            }
+        }
+
+        HorizontalDivider(color = Color(0xFF334155))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Built-in Debug Log (${debugLogs.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -606,6 +631,37 @@ fun SettingsScreen(
                 }
             }
         }
+            }
+            else -> {
+                Text("ক্যাটাগরি বেছে নিন", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+                listOf(
+                    Triple("character", "ক্যারেক্টার", "Jemi (মূল) · Neela · Experimental ক্যারেক্টার"),
+                    Triple("memory", "মেমোরি", "আপনার তথ্য ও Daily Mood Journal"),
+                    Triple("voice", "ভয়েস, স্টেজ ও অটোমেশন", "ভাষা · ব্যাকগ্রাউন্ড · কল/ভিশন · Macros"),
+                    Triple("ai", "AI ও Keys", "Gemini / OpenAI provider ও API key"),
+                    Triple("privacy", "Privacy, Backup ও Permissions", "PIN · Backup · Power Agent · Debug Log")
+                ).forEach { (catId, catTitle, catSub) ->
+                    Card(
+                        onClick = { openCategory = catId },
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(catTitle, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 16.sp)
+                            Text(catSub, style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryBackRow(title: String, onBack: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(onClick = onBack) { Text("← Settings") }
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     }
 }
 
