@@ -2,7 +2,6 @@ package com.jhsoft.avataragent.ui
 
 import android.annotation.SuppressLint
 import android.graphics.Color
-import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
@@ -37,10 +36,16 @@ fun AvatarWebView(
             val packsDir = java.io.File(context.filesDir, "model_packs")
             val assetLoader = WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", object : WebViewAssetLoader.PathHandler {
-                    override fun handle(url: Uri): WebResourceResponse? {
-                        val path = url.path ?: return null
-                        if (path.startsWith("/assets/models/")) {
-                            val fileName = path.substringAfterLast('/')
+                    override fun handle(rawPath: String): WebResourceResponse? {
+                        if (rawPath.isBlank()) return null
+                        // Depending on the webkit version the handler receives
+                        // either the full "/assets/..." path or the stripped
+                        // remainder — support both.
+                        val normalized = "/" + rawPath.trimStart('/')
+                        val isModelsPath = normalized.startsWith("/assets/models/") ||
+                            normalized.startsWith("/models/")
+                        if (isModelsPath) {
+                            val fileName = normalized.substringAfterLast('/')
                             val packFile = java.io.File(packsDir, fileName)
                             if (packFile.exists()) {
                                 return WebResourceResponse(
@@ -48,7 +53,9 @@ fun AvatarWebView(
                                 )
                             }
                         }
-                        val assetPath = path.removePrefix("/assets/")
+                        val assetPath = normalized
+                            .removePrefix("/assets/")
+                            .removePrefix("/")
                         return try {
                             WebResourceResponse(
                                 mimeTypeFor(assetPath), null, context.assets.open(assetPath)
