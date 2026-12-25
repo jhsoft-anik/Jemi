@@ -11,8 +11,8 @@ android {
         applicationId = "com.jhsoft.avataragent"
         minSdk = 26
         targetSdk = 34
-        versionCode = 14
-        versionName = "12.1.0"
+        versionCode = 15
+        versionName = "12.1.1"
     }
 
     signingConfigs {

@@ -118,6 +118,23 @@ fun JivaAiRoot(
     var packTick by remember { mutableIntStateOf(0) }
     var packProgress by remember { mutableStateOf<Map<String, Float>>(emptyMap()) }
 
+    fun startPackDownload(charItem: AvatarCharacter) {
+        scope.launch(Dispatchers.IO) {
+            val ok = packManager.download(charItem) { prog ->
+                packProgress = packProgress + (charItem.id to prog)
+            }
+            withContext(Dispatchers.Main) {
+                packProgress = packProgress - charItem.id
+                packTick++
+                Toast.makeText(
+                    context,
+                    if (ok) "${charItem.displayName} pack download সম্পূর্ণ — এবার Select করুন" else "${charItem.displayName} download ব্যর্থ — আবার চেষ্টা করুন",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
     var showSplash by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
         delay(1800)
@@ -638,22 +655,7 @@ fun JivaAiRoot(
                                 packManager.downloadedCharacters().map { it.id }.toSet()
                             },
                             packProgress = packProgress,
-                            onDownloadPack = { charItem ->
-                                scope.launch(Dispatchers.IO) {
-                                    val ok = packManager.download(charItem) { p ->
-                                        packProgress = packProgress + (charItem.id to p)
-                                    }
-                                    withContext(Dispatchers.Main) {
-                                        packProgress = packProgress - charItem.id
-                                        packTick++
-                                        Toast.makeText(
-                                            context,
-                                            if (ok) "${charItem.displayName} pack download সম্পূর্ণ" else "${charItem.displayName} download ব্যর্থ — আবার চেষ্টা করুন",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                }
-                            },
+                            onDownloadPack = { charItem -> startPackDownload(charItem) },
                             onDeletePack = { charItem ->
                                 packManager.delete(charItem)
                                 if (selectedCharacter.id == charItem.id) {
@@ -670,7 +672,8 @@ fun JivaAiRoot(
                             },
                             onSelectCharacter = { charItem ->
                                 if (!packManager.isDownloaded(charItem)) {
-                                    Toast.makeText(context, "${charItem.displayName} এখনো download হয়নি — নিচের Character Packs থেকে download করুন", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(context, "${charItem.displayName} pack download শুরু হচ্ছে…", Toast.LENGTH_LONG).show()
+                                    startPackDownload(charItem)
                                     return@SettingsScreen
                                 }
                                 selectedCharacter = charItem
@@ -679,6 +682,7 @@ fun JivaAiRoot(
                                 voiceController.stopSpeaking(); neuralTts.stop(); liveClient.disconnect()
                                 webViewRef?.evaluateJavascript("window.AvatarBridge?.loadModel(${JSONObject.quote(charItem.assetPath)}, ${JSONObject.quote(charItem.displayName)})", null)
                                 Toast.makeText(context, "${charItem.displayName} সিলেক্ট করা হয়েছে", Toast.LENGTH_SHORT).show()
+                                selectedTab = 0
                             },
                             onSelectMode = { mode ->
                                 selectedMode = mode

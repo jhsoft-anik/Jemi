@@ -402,48 +402,62 @@ fun SettingsScreen(
                 FilterChip(selected = mode == selectedMode, onClick = { onSelectMode(mode) }, label = { Text(mode.labelBn, fontSize = 11.sp) })
             }
         }
-        val packCharacters = AvatarCatalog.characters.filter { it.category == CharacterCategory.EXPERIMENTAL && it.pack != null }
-        if (packCharacters.isNotEmpty()) {
+        val experimentalCharacters = AvatarCatalog.characters.filter { it.category == CharacterCategory.EXPERIMENTAL }
+        if (experimentalCharacters.isNotEmpty()) {
             Text("Experimental ক্যারেক্টার", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text("এগুলো optional experimental ক্যারেক্টার — download করলেই offline চলবে।", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+            Text("Download করে Select করলেই Home-এ সেই ক্যারেক্টার দেখাবে। \u201cPack মুছুন\u201d দিলে শুধু model file মোছা হয়, ক্যারেক্টার সিলেক্ট বদলায় না।", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                packCharacters.forEach { charItem ->
+                experimentalCharacters.forEach { charItem ->
                     val isDownloaded = charItem.id in downloadedPackIds
+                    val isSelected = charItem.id == selectedCharacter.id
                     val prog = packProgress[charItem.id]
                     val sizeMb = "%.1f MB".format((charItem.pack?.sizeBytes ?: 0L) / 1_048_576.0)
-                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("${charItem.displayName} • $sizeMb", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.sp)
-                                Text(
-                                    when {
-                                        prog != null -> "Download হচ্ছে… %.0f%%".format(prog * 100)
-                                        isDownloaded -> "Download সম্পূর্ণ"
-                                        else -> "এখনো download হয়নি"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF94A3B8)
-                                )
-                                if (prog != null) {
-                                    LinearProgressIndicator(
-                                        progress = { prog },
-                                        modifier = Modifier.fillMaxWidth().height(5.dp),
-                                        color = Color(0xFF38BDF8),
-                                        trackColor = Color(0xFF334155)
+                    Card(
+                        onClick = { onSelectCharacter(charItem) },
+                        colors = CardDefaults.cardColors(containerColor = if (isSelected) Color(0xFF0284C7) else Color(0xFF1E293B)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("${charItem.displayName} (${charItem.format.name}) • $sizeMb", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 14.sp)
+                                    Text(charItem.roleTitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFFCBD5E1))
+                                    Text(
+                                        when {
+                                            prog != null -> "Download হচ্ছে\u2026 %.0f%%".format(prog * 100)
+                                            isSelected && isDownloaded -> "বর্তমান ক্যারেক্টার"
+                                            isDownloaded -> "Download সম্পূর্ণ — Select করুন"
+                                            else -> "এখনো download হয়নি — কার্ডে tap করলে download শুরু হবে"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color(0xFF94A3B8)
                                     )
                                 }
                             }
-                            if (isDownloaded) {
-                                OutlinedButton(onClick = { onDeletePack(charItem) }, enabled = prog == null) {
-                                    Text("মুছুন", fontSize = 12.sp)
-                                }
-                            } else {
-                                Button(onClick = { onDownloadPack(charItem) }, enabled = prog == null) {
-                                    Text(if (prog != null) "…%" else "Download", fontSize = 12.sp)
+                            if (prog != null) {
+                                LinearProgressIndicator(
+                                    progress = { prog },
+                                    modifier = Modifier.fillMaxWidth().height(5.dp),
+                                    color = Color(0xFF38BDF8),
+                                    trackColor = Color(0xFF334155)
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (isSelected && isDownloaded) {
+                                    Button(onClick = { onSelectCharacter(charItem) }, enabled = false) {
+                                        Text("Selected", fontSize = 12.sp)
+                                    }
+                                } else if (isDownloaded) {
+                                    Button(onClick = { onSelectCharacter(charItem) }) {
+                                        Text("Select করুন", fontSize = 12.sp)
+                                    }
+                                    OutlinedButton(onClick = { onDeletePack(charItem) }, enabled = prog == null) {
+                                        Text("Pack মুছুন", fontSize = 12.sp)
+                                    }
+                                } else {
+                                    Button(onClick = { onDownloadPack(charItem) }, enabled = prog == null) {
+                                        Text(if (prog != null) "Download হচ্ছে\u2026" else "Download করুন", fontSize = 12.sp)
+                                    }
                                 }
                             }
                         }
