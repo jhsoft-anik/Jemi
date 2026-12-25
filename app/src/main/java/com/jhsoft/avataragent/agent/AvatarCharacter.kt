@@ -34,6 +34,14 @@ enum class CompanionMode(
     )
 }
 
+/** On-demand downloadable model file (GitHub Release asset), verified by size + SHA-256. */
+data class ModelPack(
+    val fileName: String,
+    val url: String,
+    val sizeBytes: Long,
+    val sha256: String
+)
+
 data class AvatarCharacter(
     val id: String,
     val displayName: String,
@@ -42,8 +50,12 @@ data class AvatarCharacter(
     val roleTitle: String,
     val systemPrompt: String,
     val ttsPitch: Float = 1.05f,
-    val ttsRate: Float = 1.0f
+    val ttsRate: Float = 1.0f,
+    /** Null = model bundled inside the APK. Non-null = downloaded pack. */
+    val pack: ModelPack? = null
 )
+
+private const val PACK_BASE_URL = "https://github.com/jhsoft-anik/Jemi/releases/download/v11.0.0"
 
 object AvatarCatalog {
     val characters = listOf(
@@ -63,7 +75,8 @@ object AvatarCatalog {
             format = ModelFormat.VRM,
             roleTitle = "Expressive Anime Companion",
             systemPrompt = "তোমার নাম ব্লু (Blue)। তুমি প্রাণবন্ত ও হাসিখুশি ৩ডি এআই চরিত্র, যে মানুষের সাথে বাংলা ও ইংরেজিতে গল্প ও আড্ডা দেয়।",
-            ttsPitch = 1.14f
+            ttsPitch = 1.14f,
+            pack = ModelPack("blue_haired.vrm", "$PACK_BASE_URL/blue_haired.vrm", 18396460L, "6248bb1ce5e4e8aa3ecc0c307bcf03c393d5a914a164cb59d8eb008106ceea59")
         ),
         AvatarCharacter(
             id = "model_glb",
@@ -72,7 +85,8 @@ object AvatarCatalog {
             format = ModelFormat.GLB,
             roleTitle = "3D Virtual Partner",
             systemPrompt = "তুমি একজন স্মার্ট ৩ডি ভার্চুয়াল সঙ্গী, যে বাংলা ও ইংরেজিতে মানুষের সাথে সাবলীলভাবে কথা বলে।",
-            ttsPitch = 1.0f
+            ttsPitch = 1.0f,
+            pack = ModelPack("model.glb", "$PACK_BASE_URL/model.glb", 8561432L, "8ad0af8e5fbe1fe7e9207c612e5c03cde7c144ff35005349d4e512a06ae3dff5")
         ),
         AvatarCharacter(
             id = "women_chubby",
@@ -81,7 +95,8 @@ object AvatarCatalog {
             format = ModelFormat.GLB,
             roleTitle = "Warm 3D Companion",
             systemPrompt = "তোমার নাম চাবি (Women Chubby)। তুমি একজন উষ্ণ ও হাসিখুশি ৩ডি এআই চরিত্র, যে বাংলা ও ইংরেজিতে সাবলীলভাবে আড্ডা দেয়।",
-            ttsPitch = 1.02f
+            ttsPitch = 1.02f,
+            pack = ModelPack("women_chubby.glb", "$PACK_BASE_URL/women_chubby.glb", 1360908L, "5e05c37957ec82941b274293199a6b61a3f6b595a95b30267512485cf0e7426a")
         ),
         AvatarCharacter(
             id = "model_3",
@@ -90,7 +105,8 @@ object AvatarCatalog {
             format = ModelFormat.GLB,
             roleTitle = "Elegant 3D Companion",
             systemPrompt = "তুমি একজন মার্জিত ও স্মার্ট ৩ডি ভার্চুয়াল সঙ্গী, যে বাংলা ও ইংরেজিতে মানুষের সাথে সাবলীলভাবে কথা বলে।",
-            ttsPitch = 1.0f
+            ttsPitch = 1.0f,
+            pack = ModelPack("model_3.glb", "$PACK_BASE_URL/model_3.glb", 29420520L, "3eda711340ceda639c2f9593746630414136032647a4105046db0b73865f20b3")
         ),
         AvatarCharacter(
             id = "woman_63",
@@ -99,7 +115,8 @@ object AvatarCatalog {
             format = ModelFormat.GLB,
             roleTitle = "Friendly 3D Companion",
             systemPrompt = "তুমি একজন বন্ধুসুলভ ৩ডি এআই চরিত্র, যে বাংলা ও ইংরেজিতে প্রাণবন্তভাবে কথা বলে।",
-            ttsPitch = 1.12f
+            ttsPitch = 1.12f,
+            pack = ModelPack("woman_63.glb", "$PACK_BASE_URL/woman_63.glb", 4072808L, "e9e0f362af23f6764f31e7d9f8094dd4027088c0a706a1ac35440cda3440de99")
         )
     )
 }

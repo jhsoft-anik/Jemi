@@ -328,6 +328,10 @@ fun SettingsScreen(
     onClearLogs: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
+    downloadedPackIds: Set<String> = emptySet(),
+    packProgress: Map<String, Float> = emptyMap(),
+    onDownloadPack: (AvatarCharacter) -> Unit = {},
+    onDeletePack: (AvatarCharacter) -> Unit = {},
     onPlayAction: (String) -> Unit,
     onResetCamera: () -> Unit,
     onTogglePin: (Boolean, String) -> Unit,
@@ -372,6 +376,56 @@ fun SettingsScreen(
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text("${charItem.displayName} (${charItem.format.name})", fontWeight = FontWeight.Bold, color = Color.White)
                         Text(charItem.roleTitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFFCBD5E1))
+                    }
+                }
+            }
+        }
+
+        val packCharacters = AvatarCatalog.characters.filter { it.pack != null }
+        if (packCharacters.isNotEmpty()) {
+            Text("Character Packs (ডাউনলোড)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Juanita অ্যাপের ভেতরেই আছে। বাকিগুলো একবার download করলেই offline চলবে।", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                packCharacters.forEach { charItem ->
+                    val isDownloaded = charItem.id in downloadedPackIds
+                    val prog = packProgress[charItem.id]
+                    val sizeMb = "%.1f MB".format((charItem.pack?.sizeBytes ?: 0L) / 1_048_576.0)
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("${charItem.displayName} • $sizeMb", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 13.sp)
+                                Text(
+                                    when {
+                                        prog != null -> "Download হচ্ছে… %.0f%%".format(prog * 100)
+                                        isDownloaded -> "Download সম্পূর্ণ"
+                                        else -> "এখনো download হয়নি"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF94A3B8)
+                                )
+                                if (prog != null) {
+                                    LinearProgressIndicator(
+                                        progress = { prog },
+                                        modifier = Modifier.fillMaxWidth().height(5.dp),
+                                        color = Color(0xFF38BDF8),
+                                        trackColor = Color(0xFF334155)
+                                    )
+                                }
+                            }
+                            if (isDownloaded) {
+                                OutlinedButton(onClick = { onDeletePack(charItem) }, enabled = prog == null) {
+                                    Text("মুছুন", fontSize = 12.sp)
+                                }
+                            } else {
+                                Button(onClick = { onDownloadPack(charItem) }, enabled = prog == null) {
+                                    Text(if (prog != null) "…%" else "Download", fontSize = 12.sp)
+                                }
+                            }
+                        }
                     }
                 }
             }

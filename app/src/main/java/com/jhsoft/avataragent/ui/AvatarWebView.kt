@@ -2,6 +2,7 @@ package com.jhsoft.avataragent.ui
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
@@ -31,8 +32,32 @@ fun AvatarWebView(
     AndroidView(
         modifier = modifier,
         factory = { context ->
+            // Downloaded model packs live in filesDir/model_packs and take
+            // priority over bundled assets under /assets/models/.
+            val packsDir = java.io.File(context.filesDir, "model_packs")
             val assetLoader = WebViewAssetLoader.Builder()
-                .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
+                .addPathHandler("/assets/", object : WebViewAssetLoader.PathHandler {
+                    override fun handle(url: Uri): WebResourceResponse? {
+                        val path = url.path ?: return null
+                        if (path.startsWith("/assets/models/")) {
+                            val fileName = path.substringAfterLast('/')
+                            val packFile = java.io.File(packsDir, fileName)
+                            if (packFile.exists()) {
+                                return WebResourceResponse(
+                                    mimeTypeFor(fileName), null, packFile.inputStream()
+                                )
+                            }
+                        }
+                        val assetPath = path.removePrefix("/assets/")
+                        return try {
+                            WebResourceResponse(
+                                mimeTypeFor(assetPath), null, context.assets.open(assetPath)
+                            )
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                })
                 .build()
 
             WebView(context).apply {
@@ -92,4 +117,18 @@ fun AvatarWebView(
             }
         }
     )
+}
+
+private fun mimeTypeFor(path: String): String {
+    val lower = path.lowercase()
+    return when {
+        lower.endsWith(".html") -> "text/html"
+        lower.endsWith(".glb") || lower.endsWith(".vrm") -> "model/gltf-binary"
+        lower.endsWith(".js") -> "text/javascript"
+        lower.endsWith(".css") -> "text/css"
+        lower.endsWith(".png") -> "image/png"
+        lower.endsWith(".jpg") || lower.endsWith(".jpeg") -> "image/jpeg"
+        lower.endsWith(".json") -> "application/json"
+        else -> "application/octet-stream"
+    }
 }

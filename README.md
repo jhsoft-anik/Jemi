@@ -1,6 +1,8 @@
-# Jemi v10.1 — Live 3D AI Avatar Companion App
+# Jemi v11 — Live 3D AI Avatar Companion App
 
-**Current version:** 10.1.0 (versionCode 11)
+**Current version:** 11.0.0 (versionCode 12)
+
+APK-র সাইজ ছোট রাখতে শুধু Juanita মডেল APK-র ভেতরে থাকে (~32 MB APK)। বাকি ক্যারেক্টারগুলো প্রথমবার setup-এ একসাথে download হয় (GitHub Release pack থেকে, HTTPS + SHA-256 যাচাইসহ), তারপর সম্পূর্ণ offline চলে। Settings → Character Packs থেকে যেকোনো pack পরে আবার download/মুছে ফেলা যায়।
 
 **Jemi** একটি সম্পূর্ণ লাইভ ৩ডি এআই চ্যাট ও ভয়েস কম্প্যানিয়ন অ্যান্ড্রয়েড অ্যাপ। অ্যাপ ওপেন করলেই আপনার ৬টি ৩ডি ক্যারেক্টার (`juanita.vrm`, `blue_haired.vrm`, `model.glb`, `women_chubby.glb`, `model_3.glb`, `woman_63.glb`) থেকে বেছে নেওয়া ক্যারেক্টার সামনে আসবে এবং সাবলীল **বাংলা ও ইংরেজিতে** লাইভ কথা বলবে।
 

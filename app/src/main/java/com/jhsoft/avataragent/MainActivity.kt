@@ -49,8 +49,10 @@ import com.jhsoft.avataragent.voice.GeminiLiveClient
 import com.jhsoft.avataragent.voice.NeuralTtsPlayer
 import com.jhsoft.avataragent.voice.ShakeDetector
 import com.jhsoft.avataragent.voice.VoiceAgentController
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
@@ -104,6 +106,10 @@ fun JivaAiRoot(
     val neuralTts = remember { NeuralTtsPlayer(context) }
     val scope = rememberCoroutineScope()
     val apiClient = remember { AgentApiClient() }
+    val packManager = remember { ModelPackManager(context) }
+    var packsReady by remember { mutableStateOf(packManager.missingCharacters().isEmpty()) }
+    var packTick by remember { mutableIntStateOf(0) }
+    var packProgress by remember { mutableStateOf<Map<String, Float>>(emptyMap()) }
 
     var showSplash by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
@@ -467,7 +473,15 @@ fun JivaAiRoot(
         }
     }
 
-    if (!isSetupDone) {
+    if (!packsReady) {
+        ModelPacksScreen(
+            packManager = packManager,
+            onComplete = {
+                packsReady = true
+                packTick++
+            }
+        )
+    } else if (!isSetupDone) {
         SetupWizardScreen(
             initialCharacter = selectedCharacter,
             initialMode = selectedMode,
@@ -617,7 +631,45 @@ fun JivaAiRoot(
                             debugLogs = debugLogs,
                             config = config,
                             pinEnabled = securityManager.isPinEnabled(),
+                            downloadedPackIds = remember(packTick) {
+                                packManager.downloadedCharacters().map { it.id }.toSet()
+                            },
+                            packProgress = packProgress,
+                            onDownloadPack = { charItem ->
+                                scope.launch(Dispatchers.IO) {
+                                    val ok = packManager.download(charItem) { p ->
+                                        packProgress = packProgress + (charItem.id to p)
+                                    }
+                                    withContext(Dispatchers.Main) {
+                                        packProgress = packProgress - charItem.id
+                                        packTick++
+                                        Toast.makeText(
+                                            context,
+                                            if (ok) "${charItem.displayName} pack download সম্পূর্ণ" else "${charItem.displayName} download ব্যর্থ — আবার চেষ্টা করুন",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            },
+                            onDeletePack = { charItem ->
+                                packManager.delete(charItem)
+                                if (selectedCharacter.id == charItem.id) {
+                                    val fallback = AvatarCatalog.characters.first()
+                                    selectedCharacter = fallback
+                                    prefs.edit().putString("selected_character_id", fallback.id).apply()
+                                    webViewRef?.evaluateJavascript(
+                                        "window.AvatarBridge?.loadModel(${JSONObject.quote(fallback.assetPath)}, ${JSONObject.quote(fallback.displayName)})",
+                                        null
+                                    )
+                                }
+                                packTick++
+                                Toast.makeText(context, "${charItem.displayName} pack মোছা হয়েছে", Toast.LENGTH_SHORT).show()
+                            },
                             onSelectCharacter = { charItem ->
+                                if (!packManager.isDownloaded(charItem)) {
+                                    Toast.makeText(context, "${charItem.displayName} এখনো download হয়নি — নিচের Character Packs থেকে download করুন", Toast.LENGTH_LONG).show()
+                                    return@SettingsScreen
+                                }
                                 selectedCharacter = charItem
                                 bondLevel = bondManager.getLevel(charItem.id)
                                 prefs.edit().putString("selected_character_id", charItem.id).apply()
